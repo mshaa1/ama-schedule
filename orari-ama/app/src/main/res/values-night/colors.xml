@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sfondo">#E61C1E22</color>
+    <color name="testo">#F1F2F4</color>
+    <color name="testo_secondario">#A9ADB3</color>
+    <color name="accento">#FFB37A</color>
+    <color name="tasto_sfondo">#4A2C14</color>
+    <color name="tasto_icona">#FFD7B8</color>
+    <color name="superficie">#26282C</color>
+    <color name="chip">#33363B</color>
+    <color name="testo_su_accento">#2A1600</color>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sfondo">@android:color/system_neutral1_50</color>
+    <color name="testo">@android:color/system_neutral1_900</color>
+    <color name="testo_secondario">@android:color/system_neutral2_600</color>
+    <color name="accento">@android:color/system_accent1_600</color>
+    <color name="tasto_sfondo">@android:color/system_accent1_100</color>
+    <color name="tasto_icona">@android:color/system_accent1_800</color>
+    <color name="superficie">@android:color/system_neutral1_10</color>
+    <color name="chip">@android:color/system_neutral2_100</color>
+    <color name="testo_su_accento">@android:color/system_accent1_0</color>
+</resources>

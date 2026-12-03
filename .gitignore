@@ -1,0 +1,7 @@
+# APK: si pubblica nelle Release, non nel repository
+*.apk
+# Anteprime locali
+icona-anteprima.*
+.idea/
+*.iml
+.DS_Store

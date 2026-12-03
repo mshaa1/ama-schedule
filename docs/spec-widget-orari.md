@@ -1,0 +1,50 @@
+# Spec: widget Android "Orari AMA"
+
+Nasce dal Brainstorm [2026-12-03-orari-bus-ama](wizspec/brainstorms/2026-12-03-orari-bus-ama.md).
+
+## Cosa fa
+
+Un widget sulla home di Android mostra le prossime corse AMA per le tratte di tutti i giorni. Non usa
+rete, GPS né tempo reale: gli orari sono salvati dentro l'app.
+
+| Direzione | Fermata (dove aspetti) | Linee |
+| --- | --- | --- |
+| Andata | Stazione (orari di partenza dal capolinea) | 2U/ |
+| Andata | Viale Corrado IV | A, B |
+| Ritorno | Università Coppito (verso Viale Corrado IV) | A, B |
+
+## Regole
+
+- **Finestra.** Il widget mostra le corse che partono nella prossima ora, raggruppate per fermata e linea.
+  Una corsa resta visibile per tutto il suo minuto: quella delle 8:53 sparisce alle 8:54.
+- **Nessuna corsa nella finestra.** Mostra la prossima corsa della giornata. Se non ce ne sono più,
+  scrive "Nessuna corsa fino a domani".
+- **Tasto ↔.** Alterna andata e ritorno. Ogni giorno alle 4:00 il widget torna su andata.
+- **Aggiornamento.** Il widget non si aggiorna a intervalli fissi. Si aggiorna solo quando cambia qualcosa:
+  una corsa passa, una nuova corsa entra nella finestra dell'ora, oppure scattano le 4:00. L'allarme non
+  sveglia il telefono: se lo schermo è spento, l'aggiornamento avviene alla riaccensione.
+- **Giorni.** Gli orari caricati sono quelli feriali (dal lunedì al sabato). La domenica e nei festivi
+  nazionali il widget scrive "Festivo: orari non caricati".
+
+## Dati
+
+Il file è `app/src/main/assets/orari.json`. È trascritto a mano dai PDF di AMA, quindi quando AMA cambia
+gli orari si aggiorna il file e si ricompila l'app.
+
+- Linea A, feriale dal 10 ottobre 2026: <https://www.ama.laquila.it/wp-content/uploads/2021/05/Orario-A_08102026.pdf>
+- Linea B, feriale dal 15 ottobre 2026: <https://www.ama.laquila.it/wp-content/uploads/2021/05/Orario-B_15102026.pdf>
+- Linea 2U/, feriale dal 2 novembre 2026: <https://www.ama.laquila.it/wp-content/uploads/2022/10/orario2U_02112026.pdf>
+
+Per la 2U/ il PDF riporta solo la partenza dalla Stazione, non gli orari alle fermate intermedie.
+Per scelta, il widget mostra **gli orari ufficiali dalla Stazione** con l'etichetta "Stazione", senza stime.
+Alle fermate successive il bus passa qualche minuto dopo. Le ultime corse di A (21:10) e di B (20:45) finiscono
+all'Università e non tornano a Corrado IV, quindi sono escluse dal ritorno.
+
+## Fuori da questa versione
+
+Orari festivi, orari estivi e scolastici, la 2UT al ritorno, i tempi a piedi, il tempo reale.
+
+## Da verificare
+
+- Se la 2U/ passa anche il sabato: il PDF dice "si effettua dal lunedì al venerdì", ma non è chiaro a quali corse si riferisca.
+- Il significato della nota "B" sulla corsa 2U/ delle 7:30 (non spiegata nella legenda).

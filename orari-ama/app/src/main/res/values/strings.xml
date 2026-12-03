@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AMA Schedule</string>
+    <string name="widget_desc">Prossime corse AMA verso e dall\'Università</string>
+    <string name="inverti">Inverti andata e ritorno</string>
+    <!-- Carattere invisibile (zero-width space). -->
+    <string name="widget_label" translatable="false">\u200B</string>
+</resources>
