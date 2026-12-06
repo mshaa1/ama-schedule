@@ -68,4 +68,35 @@ class RegoleTest {
         assertFalse(Festivi.isFestivo(LocalDate.of(2026, 12, 5)))  // sabato: feriale
         assertEquals(Contenuto.Festivo, Regole.contenuto(orari, Direzione.ANDATA, LocalDateTime.of(2026, 12, 6, 9, 0)))
     }
+
+    @Test fun vistaOggiQuandoCiSonoCorse() {
+        val v = Regole.vista(orari, Direzione.ANDATA, alle("08:50"))
+        assertEquals(null, v.avviso)
+        assertTrue(v.contenuto is Contenuto.Finestra)
+    }
+
+    @Test fun vistaCorseFinite() {
+        val v = Regole.vista(orari, Direzione.ANDATA, alle("22:00"))
+        assertEquals(Avviso.CORSE_FINITE, v.avviso)
+        assertEquals(LocalDate.of(2026, 12, 4), v.prossimoGiorno)
+    }
+
+    @Test fun vistaSabatoSeraSaltaLaDomenica() {
+        val v = Regole.vista(orari, Direzione.ANDATA, LocalDateTime.of(2026, 12, 5, 22, 0))
+        assertEquals(LocalDate.of(2026, 12, 7), v.prossimoGiorno)
+    }
+
+    @Test fun vistaFestivo() {
+        val v = Regole.vista(orari, Direzione.ANDATA, LocalDateTime.of(2026, 12, 6, 10, 0))
+        assertEquals(Avviso.FESTIVO, v.avviso)
+        assertEquals(LocalDate.of(2026, 12, 7), v.prossimoGiorno)
+        // 8 dicembre festivo: da lunedì 7 si salta a mercoledì 9
+        assertEquals(LocalDate.of(2026, 12, 9), Giorni.prossimoFeriale(LocalDate.of(2026, 12, 7)))
+    }
+
+    @Test fun etichetteDelGiorno() {
+        assertEquals("Oggi · giovedì 3 dicembre", Giorni.etichetta(giovedi, giovedi))
+        assertEquals("Domani · lunedì 7 dicembre", Giorni.etichetta(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 6)))
+        assertEquals("Lunedì 7 dicembre", Giorni.etichetta(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 5)))
+    }
 }

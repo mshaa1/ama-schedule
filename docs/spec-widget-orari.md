@@ -17,14 +17,19 @@ rete, GPS né tempo reale: gli orari sono salvati dentro l'app.
 
 - **Finestra.** Il widget mostra le corse che partono nella prossima ora, raggruppate per fermata e linea.
   Una corsa resta visibile per tutto il suo minuto: quella delle 8:53 sparisce alle 8:54.
-- **Nessuna corsa nella finestra.** Mostra la prossima corsa della giornata. Se non ce ne sono più,
-  scrive "Nessuna corsa fino a domani".
+- **Nessuna corsa nella finestra.** Mostra la prossima corsa della giornata.
+- **Giorno.** Sopra il titolo ("Verso Università" / "Verso Corrado IV") c'è il giorno di oggi:
+  "Oggi · giovedì 3 dicembre".
+- **Corse finite o festivo.** Al posto delle righe compare un avviso centrato: "Corse di oggi finite"
+  oppure "Oggi è festivo · Non ci sono orari caricati", seguito dal prossimo giorno con corse
+  ("Prossime corse: domani · lunedì 7 dicembre"). Le corse di quel giorno non vengono mostrate.
 - **Tasto ↔.** Alterna andata e ritorno. Ogni giorno alle 4:00 il widget torna su andata.
+- **Tocco sul widget.** Toccando qualsiasi punto tranne il tasto ↔ si apre l'app.
 - **Aggiornamento.** Il widget non si aggiorna a intervalli fissi. Si aggiorna solo quando cambia qualcosa:
   una corsa passa, una nuova corsa entra nella finestra dell'ora, oppure scattano le 4:00. L'allarme non
   sveglia il telefono: se lo schermo è spento, l'aggiornamento avviene alla riaccensione.
-- **Giorni.** Gli orari caricati sono quelli feriali (dal lunedì al sabato). La domenica e nei festivi
-  nazionali il widget scrive "Festivo: orari non caricati".
+- **Giorni.** Gli orari caricati sono quelli feriali (dal lunedì al sabato). La domenica e i festivi
+  nazionali (compresa Pasquetta) sono trattati come giorni senza corse.
 
 ## Dati
 

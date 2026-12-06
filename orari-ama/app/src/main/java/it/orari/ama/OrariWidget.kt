@@ -113,16 +113,26 @@ class OrariWidget : AppWidgetProvider() {
             val direzione = Stato.direzione(context, now)
             val views = RemoteViews(context.packageName, R.layout.widget)
             val andata = direzione == Direzione.ANDATA
-            views.setTextViewText(R.id.titolo, if (andata) "Università" else "Corrado IV")
+            views.setTextViewText(R.id.titolo, if (andata) "Verso Università" else "Verso Corrado IV")
 
-            val contenuto = Regole.contenuto(orari(context), direzione, now)
-            val (righe, messaggio) = when (contenuto) {
-                is Contenuto.Finestra -> contenuto.righe to null
-                is Contenuto.Prossima -> listOf(contenuto.riga) to null
-                Contenuto.FineServizio -> emptyList<Riga>() to "Nessuna corsa fino a domani"
-                Contenuto.Festivo -> emptyList<Riga>() to "Festivo: orari non caricati"
+            val oggi = now.toLocalDate()
+            views.setTextViewText(R.id.sopratitolo, Giorni.etichetta(oggi, oggi, breve = compatta))
+
+            val vista = Regole.vista(orari(context), direzione, now)
+            val righe = when (val c = vista.contenuto) {
+                is Contenuto.Finestra -> c.righe
+                is Contenuto.Prossima -> listOf(c.riga)
+                Contenuto.FineServizio, Contenuto.Festivo -> emptyList()
             }
-            views.setTextViewText(R.id.sopratitolo, if (andata) "verso" else "ritorno verso")
+            val (titoloAvviso, testoAvviso) = when (vista.avviso) {
+                Avviso.FESTIVO -> "Oggi è festivo" to "Non ci sono orari caricati"
+                Avviso.CORSE_FINITE -> "Corse di oggi finite" to null
+                null -> null to null
+            }
+            val prossime = vista.prossimoGiorno?.let { "Prossime corse: " + Giorni.etichetta(it, oggi, breve = compatta).replaceFirstChar { c -> c.lowercase() } }
+            views.setViewVisibility(R.id.messaggio, if (titoloAvviso == null) View.GONE else View.VISIBLE)
+            views.setTextViewText(R.id.messaggio_titolo, titoloAvviso ?: "")
+            views.setTextViewText(R.id.messaggio_testo, listOfNotNull(testoAvviso, prossime).joinToString("\n"))
 
             RIGHE.forEachIndexed { i, ids ->
                 val r = righe.getOrNull(i)
@@ -136,8 +146,6 @@ class OrariWidget : AppWidgetProvider() {
                     views.setTextViewText(ids[4], if (dopo.isEmpty()) "" else "poi " + dopo.joinToString("  ") { it.format(HM) })
                 }
             }
-            views.setViewVisibility(R.id.messaggio, if (messaggio == null) View.GONE else View.VISIBLE)
-            views.setTextViewText(R.id.messaggio, messaggio ?: "")
 
             val inverti = PendingIntent.getBroadcast(
                 context, 1,
@@ -145,6 +153,14 @@ class OrariWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             views.setOnClickPendingIntent(R.id.inverti, inverti)
+
+            // Tocco sul resto del widget: apre l'app. Il tasto ⇄ ha il suo click e non lo attiva.
+            val apri = PendingIntent.getActivity(
+                context, 3,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            views.setOnClickPendingIntent(R.id.root, apri)
             return views
         }
 

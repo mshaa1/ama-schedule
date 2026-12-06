@@ -5,6 +5,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.MonthDay
+import java.time.format.TextStyle
+import java.util.Locale
 
 /** Logica pura del widget: niente Android qui, così si può testare sul PC. */
 
@@ -84,6 +86,46 @@ object Regole {
         }
         return candidati.filter { it > now }.min()
     }
+}
+
+/** Perché il widget mostra le corse di un altro giorno invece di quelle di oggi. */
+enum class Avviso { FESTIVO, CORSE_FINITE }
+
+/**
+ * Cosa mostra il widget: le corse di oggi, oppure un avviso. Con l'avviso, [prossimoGiorno] è il
+ * prossimo giorno feriale, citato nel testo ("Prossime corse: domani · lunedì 7 dicembre").
+ */
+data class Vista(val avviso: Avviso?, val contenuto: Contenuto, val prossimoGiorno: LocalDate? = null)
+
+object Giorni {
+    private val italiano = Locale.ITALIAN
+
+    /** Primo giorno feriale dopo [oggi] (salta domeniche e festivi). */
+    fun prossimoFeriale(oggi: LocalDate): LocalDate {
+        var d = oggi.plusDays(1)
+        while (Festivi.isFestivo(d)) d = d.plusDays(1)
+        return d
+    }
+
+    /** "Oggi · giovedì 3 dicembre", "Domani · lunedì 7 dicembre", oppure solo "Martedì 8 dicembre". */
+    fun etichetta(giorno: LocalDate, oggi: LocalDate, breve: Boolean = false): String {
+        val nome = giorno.dayOfWeek.getDisplayName(if (breve) TextStyle.SHORT else TextStyle.FULL, italiano)
+        val mese = giorno.month.getDisplayName(if (breve) TextStyle.SHORT else TextStyle.FULL, italiano)
+        val data = "$nome ${giorno.dayOfMonth} $mese"
+        return when (giorno) {
+            oggi -> "Oggi · $data"
+            oggi.plusDays(1) -> "Domani · $data"
+            else -> data.replaceFirstChar { it.uppercase() }
+        }
+    }
+}
+
+fun Regole.vista(orari: Orari, direzione: Direzione, now: LocalDateTime): Vista {
+    val oggi = now.toLocalDate()
+    if (Festivi.isFestivo(oggi)) return Vista(Avviso.FESTIVO, Contenuto.Festivo, Giorni.prossimoFeriale(oggi))
+    val c = contenuto(orari, direzione, now)
+    if (c == Contenuto.FineServizio) return Vista(Avviso.CORSE_FINITE, c, Giorni.prossimoFeriale(oggi))
+    return Vista(null, c)
 }
 
 object Festivi {
