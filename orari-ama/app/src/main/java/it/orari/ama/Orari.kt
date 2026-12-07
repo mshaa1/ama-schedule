@@ -12,11 +12,41 @@ import java.util.Locale
 
 enum class Direzione { ANDATA, RITORNO }
 
-/** Le corse di una linea a una fermata, in ordine di orario. */
-data class Gruppo(val fermata: String, val linea: String, val orari: List<LocalTime>)
+/**
+ * Le corse di una linea a una fermata, in ordine di orario. Le corse in [soloScolastiche]
+ * (nota "S" nei PDF AMA) passano solo nei giorni di scuola.
+ */
+data class Gruppo(
+    val fermata: String,
+    val linea: String,
+    val orari: List<LocalTime>,
+    val soloScolastiche: Set<LocalTime> = emptySet(),
+)
 
-data class Orari(val andata: List<Gruppo>, val ritorno: List<Gruppo>) {
-    fun per(direzione: Direzione) = if (direzione == Direzione.ANDATA) andata else ritorno
+/** Giorni di lezione: dall'inizio alla fine delle lezioni, tolte le sospensioni (vacanze, ponti). */
+data class CalendarioScolastico(
+    val inizio: LocalDate,
+    val fine: LocalDate,
+    val sospensioni: List<ClosedRange<LocalDate>> = emptyList(),
+) {
+    fun isScolastico(d: LocalDate): Boolean =
+        d in inizio..fine && !Festivi.isFestivo(d) && sospensioni.none { d in it }
+}
+
+data class Orari(
+    val andata: List<Gruppo>,
+    val ritorno: List<Gruppo>,
+    val calendario: CalendarioScolastico? = null,
+) {
+    /** Le corse di quel giorno: fuori dal periodo scolastico spariscono quelle "solo scolastiche". */
+    fun per(direzione: Direzione, giorno: LocalDate): List<Gruppo> {
+        val gruppi = if (direzione == Direzione.ANDATA) andata else ritorno
+        if (calendario?.isScolastico(giorno) == true) return gruppi
+        return gruppi.mapNotNull { g ->
+            val o = g.orari.filter { it !in g.soloScolastiche }
+            if (o.isEmpty()) null else g.copy(orari = o)
+        }
+    }
 }
 
 data class Riga(val fermata: String, val linea: String, val orari: List<LocalTime>)
@@ -58,12 +88,13 @@ object Regole {
     fun contenuto(orari: Orari, direzione: Direzione, now: LocalDateTime): Contenuto {
         if (Festivi.isFestivo(now.toLocalDate())) return Contenuto.Festivo
         val ora = now.toLocalTime()
-        val gruppi = orari.per(direzione)
+        val gruppi = orari.per(direzione, now.toLocalDate())
         val righe = gruppi.mapNotNull { g ->
             val vis = g.orari.filter { visibile(it, ora) }
             if (vis.isEmpty()) null else Riga(g.fermata, g.linea, vis)
         }
-        if (righe.isNotEmpty()) return Contenuto.Finestra(righe)
+        // Righe in ordine di partenza: in alto la linea che passa per prima.
+        if (righe.isNotEmpty()) return Contenuto.Finestra(righe.sortedBy { it.orari.first() })
         val prossima = gruppi
             .mapNotNull { g -> g.orari.firstOrNull { nonPassata(it, ora) }?.let { Riga(g.fermata, g.linea, listOf(it)) } }
             .minByOrNull { it.orari.first() }

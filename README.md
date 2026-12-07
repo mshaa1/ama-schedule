@@ -22,7 +22,7 @@ on the routes I take every day to and from the University in Coppito. The app's 
 | --- | --- | --- |
 | Outbound | Stazione | 2U/ |
 | Outbound | Viale Corrado IV | A, B |
-| Return | Università Coppito → Viale Corrado IV | A, B |
+| Return | Università Coppito → Viale Corrado IV | A, B, 2UT |
 
 Weekday timetables only (Monday to Saturday). On Sundays and public holidays the widget says so.
 

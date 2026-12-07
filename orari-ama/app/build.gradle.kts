@@ -11,8 +11,8 @@ android {
         applicationId = "it.orari.ama"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 12
+        versionName = "1.8.2"
     }
 
     buildTypes {
@@ -33,5 +33,6 @@ android {
 }
 
 dependencies {
+    implementation("androidx.viewpager2:viewpager2:1.1.0")
     testImplementation("junit:junit:4.13.2")
 }

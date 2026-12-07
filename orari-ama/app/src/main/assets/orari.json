@@ -1,5 +1,5 @@
 {
-  "note": "Orari feriali (lun-sab) trascritti dai PDF AMA: A dal 10/10/2026, B dal 15/10/2026, 2U/ dal 02/11/2026. 2U/: orari ufficiali di partenza dalla Stazione (alle fermate successive passa qualche minuto dopo). Ritorno = partenza dall'Università verso Viale Corrado IV.",
+  "note": "Orari feriali (lun-sab) trascritti dai PDF AMA: A dal 10/10/2026, B dal 15/10/2026, 2U/ dal 02/11/2026. 2U/: orari ufficiali di partenza dalla Stazione (alle fermate successive passa qualche minuto dopo). Ritorno = partenza dall'Università verso Viale Corrado IV (A, B e 2UT, che passa da Corrado IV dopo Hotel Amiternum).",
   "andata": [
     { "fermata": "Stazione", "linea": "2U/",
       "orari": ["07:30", "08:20", "08:50", "09:51", "11:32"] },
@@ -12,6 +12,19 @@
     { "fermata": "Università", "linea": "A",
       "orari": ["07:30", "08:40", "09:30", "10:20", "11:10", "12:00", "12:50", "13:40", "14:30", "15:20", "16:10", "17:00", "17:50", "18:40", "19:30", "20:20"] },
     { "fermata": "Università", "linea": "B",
-      "orari": ["08:10", "09:05", "09:55", "10:45", "11:35", "12:25", "13:15", "14:05", "14:55", "15:45", "16:35", "17:25", "18:15", "19:05", "19:55"] }
-  ]
+      "orari": ["08:10", "09:05", "09:55", "10:45", "11:35", "12:25", "13:15", "14:05", "14:55", "15:45", "16:35", "17:25", "18:15", "19:05", "19:55"] },
+    { "fermata": "Università", "linea": "2UT",
+      "orari": ["12:55", "13:28", "14:00", "16:02", "16:05", "17:05", "17:35", "18:05", "18:25", "19:20"],
+      "solo_scolastico": ["12:55", "16:02", "17:05", "18:05"] }
+  ],
+  "calendario_scolastico": {
+    "nota": "Calendario scolastico Abruzzo 2026/27 (DGR 304/2026). Le corse 'S' di AMA si assumono attive nei giorni di lezione.",
+    "inizio": "2026-09-16",
+    "fine": "2027-06-09",
+    "sospensioni": [
+      ["2026-12-07", "2026-12-07"],
+      ["2026-12-23", "2027-01-06"],
+      ["2027-03-25", "2027-03-30"]
+    ]
+  }
 }

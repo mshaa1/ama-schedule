@@ -99,4 +99,29 @@ class RegoleTest {
         assertEquals("Domani · lunedì 7 dicembre", Giorni.etichetta(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 6)))
         assertEquals("Lunedì 7 dicembre", Giorni.etichetta(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 5)))
     }
+
+    @Test fun corseScolasticheSoloNeiGiorniDiLezione() {
+        val cal = CalendarioScolastico(
+            LocalDate.of(2026, 9, 16), LocalDate.of(2027, 6, 9),
+            listOf(LocalDate.of(2026, 12, 7)..LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 23)..LocalDate.of(2027, 1, 6)),
+        )
+        val o = Orari(
+            andata = emptyList(),
+            ritorno = listOf(Gruppo("Università", "2UT", listOf(t("12:55"), t("13:28")), setOf(t("12:55")))),
+            calendario = cal,
+        )
+        assertEquals(listOf(t("12:55"), t("13:28")), o.per(Direzione.RITORNO, giovedi).single().orari)
+        assertEquals(listOf(t("13:28")), o.per(Direzione.RITORNO, LocalDate.of(2026, 12, 7)).single().orari)  // ponte
+        assertEquals(listOf(t("13:28")), o.per(Direzione.RITORNO, LocalDate.of(2026, 12, 28)).single().orari) // Natale
+        assertEquals(listOf(t("13:28")), o.per(Direzione.RITORNO, LocalDate.of(2027, 7, 1)).single().orari)   // estate
+        // giorno scolastico alle 12:30: nella finestra ci sono la 12:55 (scolastica) e la 13:28
+        val c = Regole.contenuto(o, Direzione.RITORNO, alle("12:30")) as Contenuto.Finestra
+        assertEquals(listOf(t("12:55"), t("13:28")), c.righe.single().orari)
+    }
+
+    @Test fun righeInOrdineDiPartenza() {
+        // alle 8:40 la B (8:47) parte prima della 2U/ (8:53), anche se nel file viene dopo
+        val c = Regole.contenuto(orari, Direzione.ANDATA, alle("08:40")) as Contenuto.Finestra
+        assertEquals(listOf("B", "2U/"), c.righe.map { it.linea })
+    }
 }

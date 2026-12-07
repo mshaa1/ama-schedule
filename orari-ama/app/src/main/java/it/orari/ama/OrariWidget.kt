@@ -13,6 +13,7 @@ import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -65,16 +66,30 @@ class OrariWidget : AppWidgetProvider() {
             fun gruppi(nome: String) = json.getJSONArray(nome).let { arr ->
                 (0 until arr.length()).map { i ->
                     val g = arr.getJSONObject(i)
-                    val o = g.getJSONArray("orari")
                     Gruppo(
                         fermata = g.getString("fermata"),
                         linea = g.getString("linea"),
-                        orari = (0 until o.length()).map { LocalTime.parse(o.getString(it)) }.sorted(),
+                        orari = orariDi(g.getJSONArray("orari")).sorted(),
+                        soloScolastiche = g.optJSONArray("solo_scolastico")?.let { orariDi(it).toSet() } ?: emptySet(),
                     )
                 }
             }
-            return Orari(gruppi("andata"), gruppi("ritorno"))
+            val calendario = json.optJSONObject("calendario_scolastico")?.let { c ->
+                val sosp = c.optJSONArray("sospensioni")
+                CalendarioScolastico(
+                    inizio = LocalDate.parse(c.getString("inizio")),
+                    fine = LocalDate.parse(c.getString("fine")),
+                    sospensioni = if (sosp == null) emptyList() else (0 until sosp.length()).map { i ->
+                        val r = sosp.getJSONArray(i)
+                        LocalDate.parse(r.getString(0))..LocalDate.parse(r.getString(1))
+                    },
+                )
+            }
+            return Orari(gruppi("andata"), gruppi("ritorno"), calendario)
         }
+
+        private fun orariDi(arr: org.json.JSONArray): List<LocalTime> =
+            (0 until arr.length()).map { LocalTime.parse(arr.getString(it)) }
 
         fun aggiornaTutti(context: Context) {
             val manager = AppWidgetManager.getInstance(context)

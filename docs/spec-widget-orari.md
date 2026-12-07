@@ -11,7 +11,7 @@ rete, GPS né tempo reale: gli orari sono salvati dentro l'app.
 | --- | --- | --- |
 | Andata | Stazione (orari di partenza dal capolinea) | 2U/ |
 | Andata | Viale Corrado IV | A, B |
-| Ritorno | Università Coppito (verso Viale Corrado IV) | A, B |
+| Ritorno | Università Coppito (verso Viale Corrado IV) | A, B, 2UT |
 
 ## Regole
 
@@ -45,9 +45,17 @@ Per scelta, il widget mostra **gli orari ufficiali dalla Stazione** con l'etiche
 Alle fermate successive il bus passa qualche minuto dopo. Le ultime corse di A (21:10) e di B (20:45) finiscono
 all'Università e non tornano a Corrado IV, quindi sono escluse dal ritorno.
 
+## Corse scolastiche (2UT)
+
+La 2UT al ritorno parte dall'Università e passa da Viale Corrado IV dopo Hotel Amiternum; il PDF riporta
+l'orario all'Università, non a Corrado IV. Le corse con nota "S" (12:55, 16:02, 17:05, 18:05) passano solo
+nel periodo scolastico. Il file dati usa il calendario scolastico dell'Abruzzo 2026/27 (lezioni dal
+16 settembre 2026 al 9 giugno 2027, sospese il 7 dicembre, dal 23 dicembre al 6 gennaio e dal 25 al
+30 marzo): è un'approssimazione, perché AMA non pubblica il proprio calendario delle corse "S".
+
 ## Fuori da questa versione
 
-Orari festivi, orari estivi e scolastici, la 2UT al ritorno, i tempi a piedi, il tempo reale.
+Orari festivi, orari estivi, i tempi a piedi, il tempo reale.
 
 ## Da verificare
 
