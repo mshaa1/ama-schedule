@@ -1,5 +1,10 @@
 {
   "note": "Orari feriali (lun-sab) trascritti dai PDF AMA: A dal 10/10/2026, B dal 15/10/2026, 2U/ dal 02/11/2026. 2U/: orari ufficiali di partenza dalla Stazione (alle fermate successive passa qualche minuto dopo). Ritorno = partenza dall'Università verso Viale Corrado IV (A, B e 2UT, che passa da Corrado IV dopo Hotel Amiternum).",
+  "fonti": [
+    { "linee": "A", "pdf": "Orario-A_08102026.pdf", "modello": "^orario-?a_\\d" },
+    { "linee": "B", "pdf": "Orario-B_15102026.pdf", "modello": "^orario-?b_\\d" },
+    { "linee": "2U/ e 2UT", "pdf": "orario2U_02112026.pdf", "modello": "^orario-?2u_\\d" }
+  ],
   "andata": [
     { "fermata": "Stazione", "linea": "2U/",
       "orari": ["07:30", "08:20", "08:50", "09:51", "11:32"] },

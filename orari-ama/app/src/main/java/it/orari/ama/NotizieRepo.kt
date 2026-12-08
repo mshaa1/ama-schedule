@@ -80,8 +80,11 @@ object NotizieRepo {
     }
 }
 
+/** Lavoro giornaliero: scarica le notizie e controlla se AMA ha pubblicato orari nuovi. */
 class NotizieWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    override fun doWork(): Result =
-        runCatching { NotizieRepo.scarica(applicationContext) }
-            .fold({ Result.success() }, { Result.retry() })
+    override fun doWork(): Result {
+        val notizie = runCatching { NotizieRepo.scarica(applicationContext) }
+        val orari = runCatching { AggiornamentiRepo.controlla(applicationContext) }
+        return if (notizie.isFailure && orari.isFailure) Result.retry() else Result.success()
+    }
 }

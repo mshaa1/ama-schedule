@@ -72,6 +72,14 @@
             android:paddingStart="24dp"
             android:paddingEnd="24dp">
 
+            <!-- Avvisi "AMA ha pubblicato un orario nuovo", riempiti dal codice. -->
+            <LinearLayout
+                android:id="@+id/avvisi_orari"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="46dp"

@@ -85,7 +85,13 @@ class OrariWidget : AppWidgetProvider() {
                     },
                 )
             }
-            return Orari(gruppi("andata"), gruppi("ritorno"), calendario)
+            val fonti = json.optJSONArray("fonti")?.let { arr ->
+                (0 until arr.length()).map { i ->
+                    val f = arr.getJSONObject(i)
+                    AggiornamentiOrari.fonte(f.getString("linee"), f.getString("pdf"), f.getString("modello"))
+                }
+            } ?: emptyList()
+            return Orari(gruppi("andata"), gruppi("ritorno"), calendario, fonti)
         }
 
         private fun orariDi(arr: org.json.JSONArray): List<LocalTime> =

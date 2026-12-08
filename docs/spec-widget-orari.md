@@ -53,6 +53,15 @@ nel periodo scolastico. Il file dati usa il calendario scolastico dell'Abruzzo 2
 16 settembre 2026 al 9 giugno 2027, sospese il 7 dicembre, dal 23 dicembre al 6 gennaio e dal 25 al
 30 marzo): è un'approssimazione, perché AMA non pubblica il proprio calendario delle corse "S".
 
+## Controllo dei nuovi orari (app)
+
+`orari.json` ha una sezione `fonti` con il PDF AMA da cui è stata trascritta ogni linea (A, B, 2U/2UT) e
+lo schema del nome dei suoi PDF. Una volta al giorno, insieme alle notizie (e all'apertura dell'app se
+l'ultimo controllo ha più di 12 ore), l'app legge l'elenco degli ultimi 100 PDF caricati sul sito AMA
+(API WordPress `/wp-json/wp/v2/media`). Se per una linea il PDF più recente non è quello usato, in cima
+alla sezione Orari compare un avviso con il link al nuovo PDF; si può nascondere. Gli orari non si
+aggiornano da soli: vanno trascritti di nuovo e va aggiornata la voce in `fonti`, e l'avviso sparisce.
+
 ## Notizie (app)
 
 L'app ha una sezione Notizie, raggiungibile dalla barra in basso. Legge il feed RSS del sito AMA

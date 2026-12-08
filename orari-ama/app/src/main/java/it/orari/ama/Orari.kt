@@ -37,6 +37,8 @@ data class Orari(
     val andata: List<Gruppo>,
     val ritorno: List<Gruppo>,
     val calendario: CalendarioScolastico? = null,
+    /** I PDF AMA da cui sono stati trascritti questi orari (per accorgersi di quelli nuovi). */
+    val fonti: List<FonteOrario> = emptyList(),
 ) {
     /** Le corse di quel giorno: fuori dal periodo scolastico spariscono quelle "solo scolastiche". */
     fun per(direzione: Direzione, giorno: LocalDate): List<Gruppo> {

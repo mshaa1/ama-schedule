@@ -100,6 +100,12 @@ class MainActivity : Activity() {
         if (NotizieRepo.vecchie(this)) scaricaNotizie()
         NotizieRepo.pianifica(this)
         OrariWidget.aggiornaTutti(this)
+
+        disegnaAvvisiOrari()
+        if (AggiornamentiRepo.vecchio(this)) rete.execute {
+            runCatching { AggiornamentiRepo.controlla(applicationContext) }
+            runOnUiThread { if (!isFinishing && !isDestroyed) disegnaAvvisiOrari() }
+        }
     }
 
     override fun onResume() {
@@ -285,6 +291,50 @@ class MainActivity : Activity() {
         val uri = Uri.parse(link)
         if (uri.scheme != "https" && uri.scheme != "http") return
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+    }
+
+    /** Un riquadro per ogni linea di cui AMA ha pubblicato un orario più recente di quello nell'app. */
+    private fun disegnaAvvisiOrari() {
+        val box = findViewById<LinearLayout>(R.id.avvisi_orari)
+        box.removeAllViews()
+        val nuovi = AggiornamentiRepo.salvati(this)
+        box.visibility = if (nuovi.isEmpty()) View.GONE else View.VISIBLE
+        for (n in nuovi) {
+            box.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.avviso_bg)
+                setPadding(dp(14), dp(10), dp(6), dp(10))
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(12) }
+                isClickable = true
+                setOnClickListener { apri(n.url) }
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+                    addView(testo("Nuovo orario AMA · linea ${n.linee}", 14f, R.color.tasto_icona).apply {
+                        setTypeface(typeface, Typeface.BOLD)
+                    })
+                    val d = n.caricato
+                    addView(testo(
+                        "Pubblicato il ${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.FULL, italiano)}: " +
+                            "gli orari dell'app potrebbero non essere aggiornati. Tocca per aprire il PDF.",
+                        12f, R.color.tasto_icona,
+                    ).apply { setPadding(0, dp(2), 0, 0) })
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = "✕"
+                    textSize = 16f
+                    gravity = Gravity.CENTER
+                    setTextColor(getColor(R.color.tasto_icona))
+                    contentDescription = "Nascondi avviso"
+                    layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+                    setOnClickListener {
+                        AggiornamentiRepo.nascondi(this@MainActivity, n)
+                        disegnaAvvisiOrari()
+                    }
+                })
+            })
+        }
     }
 
     private fun aggiornaSchede(selezionata: Int) {
