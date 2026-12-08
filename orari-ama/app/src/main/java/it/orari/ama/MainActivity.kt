@@ -1,6 +1,12 @@
 package it.orari.ama
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import android.widget.ImageView
+import java.time.ZoneId
+import java.util.concurrent.Executors
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -35,6 +41,13 @@ class MainActivity : Activity() {
     /** Il contenuto di ciascuna pagina, per ridisegnarlo senza ricreare le pagine. */
     private val pagine = arrayOfNulls<LinearLayout>(2)
     private val handler = Handler(Looper.getMainLooper())
+    private val rete = Executors.newSingleThreadExecutor()
+    private var sezioneNotizie = false
+    private var notizie: List<Notizia> = emptyList()
+    private lateinit var pagerNotizie: ViewPager2
+    private val pagineNotizie = arrayOfNulls<LinearLayout>(2)
+    private var inScaricamento = false
+    private var errore: String? = null
 
     /** Ridisegna ogni 30 secondi mentre la schermata è aperta ("tra X min", corse passate). */
     private val tick = object : Runnable {
@@ -49,32 +62,9 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         pager = findViewById(R.id.pager)
-        pager.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-            override fun getItemCount() = direzioni.size
-
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-                // Lo spazio in fondo sta dentro il contenuto: così la sfumatura cade sul bordo della
-                // pagina e l'ultima card non viene tagliata di netto.
-                val elenco = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(0, 0, 0, dp(28))
-                }
-                val scroll = ScrollView(this@MainActivity).apply {
-                    layoutParams = RecyclerView.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                    isVerticalScrollBarEnabled = false
-                    // La lista sfuma sotto le schede invece di finirci contro.
-                    isVerticalFadingEdgeEnabled = true
-                    setFadingEdgeLength(dp(24))
-                    addView(elenco, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                }
-                return object : RecyclerView.ViewHolder(scroll) {}
-            }
-
-            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                val elenco = (holder.itemView as ScrollView).getChildAt(0) as LinearLayout
-                pagine[position] = elenco
-                riempi(elenco, direzioni[position])
-            }
+        pager.adapter = AdattatorePagine(direzioni.size) { pos, elenco ->
+            pagine[pos] = elenco
+            riempi(elenco, direzioni[pos])
         }
         pager.offscreenPageLimit = 1
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
@@ -86,6 +76,29 @@ class MainActivity : Activity() {
         val iniziale = direzioni.indexOf(Stato.direzione(this, LocalDateTime.now()))
         pager.setCurrentItem(iniziale, false)
         aggiornaSchede(iniziale)
+
+        findViewById<View>(R.id.nav_orari).setOnClickListener { mostraSezione(notizie = false) }
+        findViewById<View>(R.id.nav_notizie).setOnClickListener { mostraSezione(notizie = true) }
+        // Notizie: due pagine (scioperi e servizio / tutte) che si sfogliano come quelle degli orari.
+        pagerNotizie = findViewById(R.id.pager_notizie)
+        pagerNotizie.adapter = AdattatorePagine(2) { pos, elenco ->
+            pagineNotizie[pos] = elenco
+            riempiNotizie(elenco, soloImportanti = pos == 0)
+        }
+        pagerNotizie.offscreenPageLimit = 1
+        pagerNotizie.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) = aggiornaFiltri(position)
+        })
+        findViewById<TextView>(R.id.filtro_importanti).setOnClickListener { pagerNotizie.currentItem = 0 }
+        findViewById<TextView>(R.id.filtro_tutte).setOnClickListener { pagerNotizie.currentItem = 1 }
+        aggiornaFiltri(0)
+        findViewById<ImageView>(R.id.aggiorna_notizie).setOnClickListener { scaricaNotizie() }
+        mostraSezione(notizie = savedInstanceState?.getBoolean("notizie") == true)
+
+        notizie = NotizieRepo.locali(this) ?: emptyList()
+        disegnaNotizie()
+        if (NotizieRepo.vecchie(this)) scaricaNotizie()
+        NotizieRepo.pianifica(this)
         OrariWidget.aggiornaTutti(this)
     }
 
@@ -107,9 +120,171 @@ class MainActivity : Activity() {
         val festivo = Festivi.isFestivo(oggi)
         val giorno = oggi.dayOfWeek.getDisplayName(TextStyle.FULL, italiano).replaceFirstChar { c -> c.uppercase() }
         val mese = oggi.month.getDisplayName(TextStyle.FULL, italiano)
-        findViewById<TextView>(R.id.oggi).text =
+        if (!sezioneNotizie) findViewById<TextView>(R.id.oggi).text =
             "$giorno ${oggi.dayOfMonth} $mese · " + if (festivo) "festivo" else "orario feriale"
+        else disegnaStato()
         pagine.forEachIndexed { i, elenco -> elenco?.let { riempi(it, direzioni[i]) } }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("notizie", sezioneNotizie)
+    }
+
+    override fun onDestroy() {
+        rete.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun mostraSezione(notizie: Boolean) {
+        sezioneNotizie = notizie
+        val entra = findViewById<View>(if (notizie) R.id.sezione_notizie else R.id.sezione_orari)
+        val esce = findViewById<View>(if (notizie) R.id.sezione_orari else R.id.sezione_notizie)
+        esce.visibility = View.GONE
+        if (entra.visibility != View.VISIBLE) {
+            entra.alpha = 0f
+            entra.visibility = View.VISIBLE
+            entra.animate().alpha(1f).setDuration(150).start()
+        }
+        findViewById<TextView>(R.id.titolo_sezione).text = if (notizie) "Notizie AMA" else "Orari"
+        findViewById<View>(R.id.aggiorna_notizie).visibility = if (notizie) View.VISIBLE else View.GONE
+        listOf(Triple(R.id.nav_orari_pill, R.id.nav_orari_icona, R.id.nav_orari_testo) to !notizie,
+            Triple(R.id.nav_notizie_pill, R.id.nav_notizie_icona, R.id.nav_notizie_testo) to notizie,
+        ).forEach { (ids, sel) ->
+            findViewById<View>(ids.first).visibility = if (sel) View.VISIBLE else View.INVISIBLE
+            findViewById<ImageView>(ids.second).setColorFilter(getColor(if (sel) R.color.tasto_icona else R.color.testo_secondario))
+            findViewById<TextView>(ids.third).setTextColor(getColor(if (sel) R.color.testo else R.color.testo_secondario))
+        }
+        if (notizie) NotizieRepo.segnaViste(this, this.notizie)
+        aggiornaPallino()
+        aggiorna()
+    }
+
+    /** Pallino rosso su "Notizie" se ci sono notizie importanti più recenti dell'ultima vista. */
+    private fun aggiornaPallino() {
+        val vista = NotizieRepo.ultimaVista(this)
+        val nuove = !sezioneNotizie && notizie.any { it.importante && it.data.toInstant().toEpochMilli() > vista }
+        findViewById<View>(R.id.nav_notizie_pallino).visibility = if (nuove) View.VISIBLE else View.GONE
+    }
+
+    private fun scaricaNotizie() {
+        if (inScaricamento) return
+        inScaricamento = true
+        errore = null
+        val icona = findViewById<ImageView>(R.id.aggiorna_notizie)
+        icona.animate().rotationBy(360f).setDuration(700).start()
+        disegnaStato()
+        rete.execute {
+            val esito = runCatching { NotizieRepo.scarica(applicationContext) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                inScaricamento = false
+                esito.onSuccess { notizie = it }
+                    .onFailure { errore = "Non riesco a scaricare le notizie. Controlla la connessione." }
+                if (sezioneNotizie) NotizieRepo.segnaViste(this, notizie)
+                disegnaNotizie()
+                aggiornaPallino()
+            }
+        }
+    }
+
+    /** Nella sezione Notizie il sottotitolo dice quando sono state aggiornate (o l'errore). */
+    private fun disegnaStato() {
+        if (!sezioneNotizie) return
+        val u = NotizieRepo.ultimoAggiornamento(this)?.atZone(ZoneId.systemDefault())
+        findViewById<TextView>(R.id.oggi).text = when {
+            inScaricamento -> "Aggiornamento in corso…"
+            errore != null -> errore
+            u == null -> "Dal sito AMA, una volta al giorno"
+            u.toLocalDate() == java.time.LocalDate.now() -> "Aggiornate oggi alle ${u.format(hm)}"
+            else -> "Aggiornate il ${u.dayOfMonth} ${u.month.getDisplayName(TextStyle.SHORT, italiano)} alle ${u.format(hm)}"
+        }
+    }
+
+    private fun aggiornaFiltri(selezionata: Int) {
+        listOf(R.id.filtro_importanti, R.id.filtro_tutte).forEachIndexed { i, id ->
+            findViewById<TextView>(id).apply {
+                // Stesso stile delle schede Andata / Ritorno.
+                val sel = i == selezionata
+                setBackgroundResource(if (sel) R.drawable.segmento_attivo else 0)
+                setTextColor(getColor(if (sel) R.color.testo_su_accento else R.color.testo_secondario))
+            }
+        }
+    }
+
+    private fun disegnaNotizie() {
+        disegnaStato()
+        pagineNotizie.forEachIndexed { i, elenco -> elenco?.let { riempiNotizie(it, soloImportanti = i == 0) } }
+    }
+
+    private fun riempiNotizie(lista: LinearLayout, soloImportanti: Boolean) {
+        lista.removeAllViews()
+        val mostrate = if (soloImportanti) notizie.filter { it.importante } else notizie
+        if (mostrate.isEmpty()) {
+            lista.addView(card().apply {
+                addView(testo(
+                    when {
+                        notizie.isEmpty() -> "Ancora nessuna notizia scaricata."
+                        else -> "Nessuno sciopero o modifica al servizio tra le ultime notizie."
+                    }, 15f, R.color.testo_secondario,
+                ))
+            })
+            return
+        }
+        mostrate.forEach { lista.addView(cardNotizia(it)) }
+    }
+
+    private fun cardNotizia(n: Notizia) = card().apply {
+        isClickable = true
+        isFocusable = true
+        foreground = TypedValue().let { tv ->
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+            getDrawable(tv.resourceId)
+        }
+        setOnClickListener { apri(n.link) }
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = when (n.tipo) {
+                    TipoNotizia.SCIOPERO -> "Sciopero"
+                    TipoNotizia.SERVIZIO -> "Servizio"
+                    TipoNotizia.AVVISO -> "Avviso"
+                }
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(getColor(if (n.tipo == TipoNotizia.AVVISO) R.color.testo else
+                    if (n.tipo == TipoNotizia.SERVIZIO) R.color.testo_su_accento else android.R.color.white))
+                setBackgroundResource(when (n.tipo) {
+                    TipoNotizia.SCIOPERO -> R.drawable.badge_sciopero
+                    TipoNotizia.SERVIZIO -> R.drawable.badge_servizio
+                    TipoNotizia.AVVISO -> R.drawable.badge_avviso
+                })
+                setPadding(dp(10), dp(2), dp(10), dp(2))
+            })
+            val d = n.data.withZoneSameInstant(ZoneId.systemDefault())
+            addView(testo("${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.FULL, italiano)} ${d.year}", 12f, R.color.testo_secondario).apply {
+                setPadding(dp(10), 0, 0, 0)
+            })
+        })
+        addView(testo(n.titolo, 16f, R.color.testo).apply {
+            setTypeface(typeface, Typeface.BOLD)
+            maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(10), 0, 0)
+        })
+        if (n.estratto.isNotEmpty()) addView(testo(n.estratto, 14f, R.color.testo_secondario).apply {
+            maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(6), 0, 0)
+        })
+    }
+
+    /** Apre l'articolo nel browser; solo link web. */
+    private fun apri(link: String) {
+        val uri = Uri.parse(link)
+        if (uri.scheme != "https" && uri.scheme != "http") return
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
     }
 
     private fun aggiornaSchede(selezionata: Int) {
@@ -283,5 +458,37 @@ class MainActivity : Activity() {
         text = s
         textSize = size
         setTextColor(getColor(coloreId))
+    }
+}
+
+/**
+ * Pagine scorrevoli in verticale per un ViewPager2. Lo spazio in fondo sta dentro il contenuto:
+ * così la sfumatura cade sul bordo della pagina e l'ultima card non viene tagliata di netto.
+ */
+private class AdattatorePagine(
+    private val quante: Int,
+    private val riempi: (posizione: Int, elenco: LinearLayout) -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    override fun getItemCount() = quante
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val c = parent.context
+        val dp = c.resources.displayMetrics.density
+        val elenco = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, (28 * dp).toInt())
+        }
+        val scroll = ScrollView(c).apply {
+            layoutParams = RecyclerView.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+            isVerticalScrollBarEnabled = false
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength((24 * dp).toInt())
+            addView(elenco, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+        return object : RecyclerView.ViewHolder(scroll) {}
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        riempi(position, (holder.itemView as ScrollView).getChildAt(0) as LinearLayout)
     }
 }

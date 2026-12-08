@@ -53,6 +53,15 @@ nel periodo scolastico. Il file dati usa il calendario scolastico dell'Abruzzo 2
 16 settembre 2026 al 9 giugno 2027, sospese il 7 dicembre, dal 23 dicembre al 6 gennaio e dal 25 al
 30 marzo): è un'approssimazione, perché AMA non pubblica il proprio calendario delle corse "S".
 
+## Notizie (app)
+
+L'app ha una sezione Notizie, raggiungibile dalla barra in basso. Legge il feed RSS del sito AMA
+(<https://www.ama.laquila.it/feed/>), lo scarica una volta al giorno in background (WorkManager, solo con rete)
+e quando apri l'app se la copia ha più di 6 ore; c'è anche un tasto per aggiornare a mano. Ogni notizia è
+etichettata Sciopero, Servizio o Avviso; il filtro predefinito mostra solo scioperi e modifiche al servizio.
+Un pallino rosso su "Notizie" segnala scioperi o modifiche nuovi. Toccando una notizia si apre l'articolo
+sul sito AMA. Il widget non cambia.
+
 ## Fuori da questa versione
 
 Orari festivi, orari estivi, i tempi a piedi, il tempo reale.

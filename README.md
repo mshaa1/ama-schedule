@@ -15,8 +15,10 @@ on the routes I take every day to and from the University in Coppito. The app's 
   The ⇄ button switches between outbound and return. Every day at 4:00 it goes back to outbound.
 - **App** lists all of the day's departures, split into outbound and return. Departures that have
   already left are faded, the next one is highlighted, and each line shows how many minutes are left.
-- No network, no GPS: the timetables are bundled in the app. The widget refreshes only when a bus
-  departs, so battery use is minimal.
+- **News** from AMA's website (its RSS feed), fetched once a day in the background: strikes and
+  service changes are tagged and shown first. Tapping a news item opens it on the AMA website.
+- No GPS, and no network for the timetables: they are bundled in the app (only the news is downloaded).
+  The widget refreshes only when a bus departs, so battery use is minimal.
 
 | Direction | Stop | Lines |
 | --- | --- | --- |
